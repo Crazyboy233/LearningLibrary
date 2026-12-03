@@ -19,6 +19,7 @@
     searchList: $('searchList'), searchHead: $('searchHead'), searchClear: $('searchClear'),
     searchKbd: $('searchKbd'), themeBtn: $('themeBtn'), menuBtn: $('menuBtn'),
     mask: $('mask'), sidebar: $('sidebar'), toTop: $('toTop'),
+    backHere: $('backHere'), backLabel: $('backLabel'),
     lightbox: $('lightbox'), lbBar: document.querySelector('.lb-bar'),
     lbViewport: $('lbViewport'), lbStage: $('lbStage'), lbScale: $('lbScale')
   };
@@ -29,6 +30,8 @@
 
   var currentPage = null;
   var pendingQuery = null;
+  var pendingFrom = null;   // 即将抵达的历史条目的「上一处」说明
+  var pendingY = null;      // popstate 带回的精确滚动位置
 
   /* ---------------------------------------------------------------- 工具 */
   function esc(s) {
@@ -90,7 +93,7 @@
     if (query) pendingQuery = query;
     var want = '#/' + page + (anchor ? '/' + anchor : '');
     if (location.hash === want) { route(); }
-    else { location.hash = want; }
+    else { pendingFrom = markLeave(); location.hash = want; }
   }
 
   function route() {
@@ -98,6 +101,9 @@
     var pid = PAGES[r.page] ? r.page : '';
     if (pid === currentPage) {
       scrollToAnchor(r.anchor, true);
+      var t = r.anchor ? document.getElementById(r.anchor) : null;
+      attachFrom(pendingFrom, t ? Math.round(anchorY(t)) : 0);
+      pendingFrom = null;
       return;
     }
     currentPage = pid;
@@ -273,7 +279,11 @@
       a.addEventListener('click', function (e) {
         var id = a.getAttribute('href').slice(1);
         var target = document.getElementById(id);
-        if (target) { e.preventDefault(); scrollToEl(target, true); }
+        if (target) {
+          e.preventDefault();
+          pushHere(target);          // 先压历史条目（URL 不变），后退能回到原处
+          scrollToEl(target, true);
+        }
       });
     });
 
@@ -309,6 +319,9 @@
       // 打开带锚点的链接：直接落位（不平滑），后续布局变化由 pinTarget 兜住
       scrollToAnchor(anchor, false, true);
     }
+
+    attachFrom(pendingFrom);
+    pendingFrom = null;
   }
 
   /* ------------------------------------------------------------- 目录 */
@@ -492,6 +505,67 @@
     if (!anchor) { scrollToY(0, instant); return; }
     var t = document.getElementById(anchor);
     if (t) scrollToEl(t, flash, instant);
+  }
+
+  /* --------------------------------------------------------- 历史记录 */
+  /**
+   * 站内跳转都要能「退回去」，而且最好退回原处而不是页首。
+   *
+   * 做法：每条历史条目在 state 里存 { y, from } —— y 是该条目该恢复的滚动位置，
+   * from 是「上一处」的说明（用于浮动返回按钮）。离开条目前把当前位置写进 y
+   * （replaceState，不新增条目）；正文锚点跳转用 pushState 压新条目但不给 URL
+   * （URL 不变 → 不触发 hashchange → 不会重渲染，也就没有二次跳动）。
+   * 后退时优先按 y 落位，而不是退到 hash 指向的页首。
+   */
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+  function currentLabel() {
+    for (var i = 0; i < tocItems.length; i++) {
+      if (tocItems[i].id === currentTocId) return tocItems[i].text;
+    }
+    return (currentPage && PAGES[currentPage]) ? PAGES[currentPage].title : '';
+  }
+
+  /** 离开当前条目前：把滚动位置写进本条目，返回「上一处」说明 */
+  function markLeave() {
+    var st = history.state || {};
+    var y = Math.round(window.scrollY);
+    try { history.replaceState({ y: y, from: st.from || null }, ''); } catch (e) { /* ignore */ }
+    return { label: currentLabel(), page: currentPage, y: y };
+  }
+
+  /** 抵达新条目后：登记「上一处」，让返回按钮知道该说什么 */
+  function attachFrom(from, y) {
+    if (!from) { updateBackBtn(); return; }
+    var st = history.state || {};
+    st.from = from;
+    if (typeof st.y !== 'number') st.y = (typeof y === 'number') ? y : Math.round(window.scrollY);
+    try { history.replaceState(st, ''); } catch (e) { /* ignore */ }
+    updateBackBtn();
+  }
+
+  function updateBackBtn() {
+    if (!el.backHere) return;
+    var from = history.state && history.state.from;
+    el.backHere.hidden = !from;
+    if (from) {
+      if (el.backLabel) el.backLabel.textContent = from.label || '上一处';
+      el.backHere.title = '返回：' + (from.label || '上一处');
+    }
+  }
+
+  /** 同页内锚点跳转：压一条 URL 不变的历史条目 */
+  function pushHere(target) {
+    var from = markLeave();
+    try { history.pushState({ from: from, y: Math.round(anchorY(target)) }, ''); } catch (e) { /* ignore */ }
+    updateBackBtn();
+  }
+
+  function applyPendingY() {
+    if (pendingY == null) return;
+    var y = pendingY;
+    pendingY = null;
+    scrollToY(y, true);
   }
 
   /**
@@ -815,8 +889,11 @@
     closeSearch();
     el.searchInput.blur();
     if (e.p === currentPage) {
+      var hit = document.getElementById(e.a);
+      if (hit) pushHere(hit); else markLeave();
       jumpToMatch(e.a, q);
-      history.replaceState(null, '', '#/' + e.p + '/' + e.a);
+      try { history.replaceState(history.state, '', '#/' + e.p + '/' + e.a); } catch (err) { /* ignore */ }
+      updateBackBtn();
     } else {
       go(e.p, e.a, q);
     }
@@ -1298,6 +1375,8 @@
 
   el.toTop.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
 
+  el.backHere.addEventListener('click', function () { history.back(); });
+
   el.lightbox.addEventListener('click', function (e) {
     if (e.target === el.lightbox) closeLightbox();
   });
@@ -1333,6 +1412,24 @@
   });
 
   window.addEventListener('hashchange', route);
+
+  // 后退 / 前进：优先按 state.y 精确落位。URL 变了的条目 hashchange 会重建页面，
+  // 所以延迟到下一轮再落位，保证在渲染之后；URL 没变的条目（正文锚点跳转）只有 popstate。
+  window.addEventListener('popstate', function (e) {
+    var st = e.state;
+    pendingY = (st && typeof st.y === 'number') ? st.y : null;
+    updateBackBtn();
+    setTimeout(applyPendingY, 0);
+  });
+
+  // 站内 hash 链接（侧栏 / 术语 chips / 上下篇 / 目录）统一在离开前记录当前位置
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href^="#/"]') : null;
+    if (!a) return;
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (a.getAttribute('href') === location.hash) return;   // 原地不动，不产生条目
+    pendingFrom = markLeave();
+  });
 
   /* ------------------------------------------------------------- 启动 */
   buildNav();

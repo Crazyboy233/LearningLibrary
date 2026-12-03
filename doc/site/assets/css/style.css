@@ -806,6 +806,21 @@ html:not(.toc-inline) .toc-close { display: grid; }
 }
 .to-top:hover { color: var(--accent); border-color: var(--accent); transform: translateY(-3px); }
 
+/* ---------- 返回上一处 ---------- */
+.back-here {
+  position: fixed; right: 24px; bottom: 78px; z-index: 150;
+  display: inline-flex; align-items: center; gap: 6px;
+  max-width: 300px; height: 36px; padding: 0 14px;
+  border: 1px solid var(--border); border-radius: 18px;
+  background: var(--bg-elev); color: var(--text-soft);
+  box-shadow: var(--shadow-md); cursor: pointer;
+  font-size: 13px; line-height: 1;
+  transition: all .2s var(--ease);
+}
+.back-here:hover { color: var(--accent); border-color: var(--accent); transform: translateY(-3px); }
+.back-here .bh-arrow { font-size: 14px; flex: none; }
+.back-here .bh-label { max-width: 236px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* ---------- 图片 / 图表查看器 ---------- */
 .lightbox {
   position: fixed; inset: 0; z-index: 400;
@@ -917,6 +932,8 @@ html:not(.toc-inline) .toc-close { display: grid; }
   .page-nav { flex-direction: column; }
   .page-nav a.next { text-align: left; }
   .to-top { right: 14px; bottom: 16px; }
+  .back-here { right: 14px; bottom: 66px; max-width: 64vw; height: 32px; padding: 0 11px; font-size: 12px; }
+  .back-here .bh-label { max-width: 52vw; }
   .lb-hint { display: none; }
   .lb-stage .lightbox-svg { padding: 10px; }
   .search-foot { display: none; }
@@ -1073,17 +1090,19 @@ html:not(.toc-inline) .toc-close { display: grid; }
     padding-right: max(18px, env(safe-area-inset-right));
   }
   .to-top { bottom: calc(26px + env(safe-area-inset-bottom, 0px)); }
+  .back-here { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
   @media (max-width: 720px) {
     .topbar {
       padding-left: max(12px, env(safe-area-inset-left));
       padding-right: max(12px, env(safe-area-inset-right));
     }
     .to-top { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+    .back-here { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); }
   }
 }
 
 @media print {
-  .topbar, .sidebar, .toc, .to-top, .progress, .search-pop, .page-nav { display: none !important; }
+  .topbar, .sidebar, .toc, .to-top, .back-here, .progress, .search-pop, .page-nav { display: none !important; }
   .wrap { max-width: none; padding: 0; }
   body { font-size: 12pt; }
 }
@@ -1343,4 +1362,45 @@ html[data-theme="dark"] {
   .vol-plot { height: 168px; }
   .vol-bars, .vol-xaxis { gap: 8px; }
   .vol-bar { max-width: none; }
+}
+
+/* ---------- 名词解释: 显存构成卡（优化器状态一节） ---------- */
+.mem-fig {
+  margin: 22px 0;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-elev);
+}
+.mem-fig .fig-head { font-size: 15px; font-weight: 700; color: var(--text); }
+.mem-fig .mem-rows { margin-top: 6px; }
+.mem-fig .mem-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border-soft);
+  font-size: 13.5px;
+  color: var(--text);
+}
+.mem-fig .mem-row > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.mem-fig .mem-row.mem-th {
+  border-bottom: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--text-soft);
+}
+.mem-fig .mem-row.mem-sum { border-bottom: 0; font-weight: 700; }
+.mem-fig .mem-total {
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-soft);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  color: var(--text);
+}
+.mem-fig .fig-note { margin-top: 8px; font-size: 12.5px; color: var(--text-soft); }
+
+@media (max-width: 640px) {
+  .mem-fig .mem-total { font-size: 22px; }
 }

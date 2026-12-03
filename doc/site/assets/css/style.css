@@ -1087,3 +1087,260 @@ html:not(.toc-inline) .toc-close { display: grid; }
   .wrap { max-width: none; padding: 0; }
   body { font-size: 12pt; }
 }
+
+/* ---------- FSDP 一节: ZeRO 分片 / 显存柱状图 / 知识地图 ---------- */
+:root {
+  --cmp-w-bg:    #fdf1e6;
+  --cmp-w-fg:    #c2410c;
+  --cmp-w-line:  #f6e0cd;
+  --bar-fill:    #7fc99b;
+  --bar-fill-hi: #5cb582;
+}
+
+html[data-theme="dark"] {
+  --cmp-w-bg:    rgba(251, 146, 60, .12);
+  --cmp-w-fg:    #fdba74;
+  --cmp-w-line:  rgba(251, 146, 60, .24);
+  --bar-fill:    #2f6b4a;
+  --bar-fill-hi: #3f8b60;
+}
+
+.fsdp-fig {
+  margin: 22px 0;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-elev);
+}
+
+.fsdp-fig .fig-head { font-size: 15px; font-weight: 700; color: var(--text); }
+.fsdp-fig .fig-sub { margin-top: 4px; font-size: 12.5px; color: var(--text-soft); }
+.fsdp-fig .fig-note { margin-top: 12px; font-size: 12.5px; color: var(--text-soft); }
+.fsdp-fig .fig-div { height: 1px; margin: 18px 0; background: var(--border-soft); }
+
+/* ZeRO 0/1/2/3 四组卡位 */
+.zero-stage { margin-top: 4px; }
+.zero-stage + .zero-stage { margin-top: 0; }
+.zero-stage .st-title { font-size: 14.5px; font-weight: 700; color: var(--text); }
+.zero-stage .st-note { margin-top: 10px; font-size: 12.5px; color: var(--text-mute); }
+.zero-gpus { margin-top: 10px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.zero-gpu {
+  padding: 12px 10px 14px;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  background: var(--bg-soft);
+  text-align: center;
+}
+.zero-gpu .g-name { font-size: 13.5px; font-weight: 700; color: var(--text); }
+.zero-gpu .g-tags { margin-top: 9px; display: grid; gap: 6px; justify-items: center; }
+.zero-stage.tint-s .zero-gpu { background: var(--cmp-s-bg); border-color: var(--cmp-s-line); }
+.zero-stage.tint-d .zero-gpu { background: var(--cmp-d-bg); border-color: var(--cmp-d-line); }
+.zero-stage.tint-w .zero-gpu { background: var(--cmp-w-bg); border-color: var(--cmp-w-line); }
+
+.tag {
+  display: inline-block;
+  padding: 0 9px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  line-height: 1.9;
+  white-space: nowrap;
+}
+.tag-full { background: var(--bg-inset); color: var(--text-soft); }
+.tag-s { background: rgba(34, 197, 94, .16); color: var(--cmp-s-fg); }
+.tag-d { background: rgba(59, 130, 246, .16); color: var(--cmp-d-fg); }
+.tag-w { background: rgba(249, 115, 22, .16); color: var(--cmp-w-fg); }
+
+/* 每卡显存柱状图 */
+.vol-chart { margin-top: 20px; }
+.vol-plot { position: relative; height: 200px; }
+.vol-plot::before {
+  content: "";
+  position: absolute;
+  left: 42px;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  border-top: 1px solid var(--border-soft);
+  background-image: linear-gradient(to top, var(--border-soft) 0 1px, transparent 1px);
+  background-size: 100% 25%;
+}
+.vol-yaxis {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 11.5px;
+  line-height: 1;
+  color: var(--text-mute);
+  font-variant-numeric: tabular-nums;
+}
+.vol-yaxis span { transform: translateY(-50%); }
+.vol-bars {
+  position: absolute;
+  left: 42px;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  align-items: end;
+}
+.vol-col { position: relative; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.vol-bar {
+  position: relative;
+  width: 100%;
+  max-width: 92px;
+  border-radius: 5px 5px 0 0;
+  background: var(--bar-fill);
+  transition: background .12s ease;
+}
+.vol-col:hover .vol-bar { background: var(--bar-fill-hi); }
+.vol-val {
+  position: absolute;
+  top: -20px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+.vol-xaxis {
+  margin: 10px 0 0 42px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-soft);
+}
+
+/* FlatParameter / DTensor 切分示意 */
+.flat-row { display: grid; gap: 8px; margin-top: 12px; }
+.flat-row.c5 { grid-template-columns: repeat(5, 1fr); }
+.flat-row.c4 { grid-template-columns: repeat(4, 1fr); }
+.flat-cell {
+  padding: 10px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-inset);
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.flat-cell i {
+  display: block;
+  margin-top: 2px;
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--text-mute);
+}
+.flat-cell.tone-s { background: var(--cmp-s-bg); border-color: var(--cmp-s-line); }
+.flat-band {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--cmp-d-line);
+  border-radius: 8px;
+  background: var(--cmp-d-bg);
+  text-align: center;
+}
+.flat-band b { display: block; font-size: 13.5px; color: var(--text); }
+.flat-band span { display: block; margin-top: 2px; font-size: 11.5px; color: var(--text-soft); }
+.flat-arrow { margin: 8px 0; text-align: center; font-size: 12px; color: var(--text-mute); }
+.flat-arrow span { display: block; font-size: 14px; line-height: 1; }
+
+/* FSDP / ZeRO-3 通信流程 */
+.comm-flow .cf-step { margin-top: 14px; }
+.cf-pill {
+  display: inline-block;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  line-height: 1.8;
+}
+.cf-pill.d { background: var(--cmp-d-bg); color: var(--cmp-d-fg); }
+.cf-pill.s { background: var(--cmp-s-bg); color: var(--cmp-s-fg); }
+.cf-t { margin-top: 7px; font-size: 15px; font-weight: 700; color: var(--text); }
+.cf-v { margin-top: 3px; font-size: 13px; color: var(--text-soft); }
+.cf-arrow { margin: 6px 0; text-align: center; font-size: 15px; line-height: 1; color: var(--text-mute); }
+.cf-band {
+  margin-top: 4px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg-soft);
+  text-align: center;
+}
+.cf-band.tone-s { background: var(--cmp-s-bg); border-color: var(--cmp-s-line); }
+.cf-band.tone-d { background: var(--cmp-d-bg); border-color: var(--cmp-d-line); }
+.cf-band b { display: block; font-size: 14px; color: var(--text); }
+.cf-band span { font-size: 12px; color: var(--text-soft); }
+
+/* Hybrid Sharding 双机 */
+.hyb-grid { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.hyb-node {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-soft);
+}
+.hyb-h { margin-bottom: 10px; font-size: 13.5px; font-weight: 700; color: var(--text); }
+.hyb-gpus { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.hyb-gpus span {
+  padding: 8px;
+  border: 1px solid var(--cmp-d-line);
+  border-radius: 7px;
+  background: var(--cmp-d-bg);
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text);
+}
+.hyb-link { margin-top: 12px; text-align: center; font-size: 12.5px; color: var(--text-soft); }
+.hyb-link b { color: var(--text); }
+
+/* 知识地图 */
+.km-band {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-inset);
+  text-align: center;
+}
+.km-band b { display: block; font-size: 13.5px; color: var(--text); }
+.km-band span { display: block; margin-top: 2px; font-size: 11.5px; color: var(--text-soft); }
+.km-band.tone-w { background: var(--cmp-w-bg); border-color: var(--cmp-w-line); }
+.km-cols { margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.km-col {
+  padding: 12px 14px;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  background: var(--bg-soft);
+}
+.km-col.tone-d { background: var(--cmp-d-bg); border-color: var(--cmp-d-line); }
+.km-col.tone-s { background: var(--cmp-s-bg); border-color: var(--cmp-s-line); }
+.km-col .km-h {
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--border-soft);
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+.km-col .km-i { font-size: 12.5px; line-height: 1.9; color: var(--text-soft); }
+
+@media (max-width: 640px) {
+  .zero-gpus { grid-template-columns: repeat(2, 1fr); }
+  .flat-row.c5 { grid-template-columns: repeat(3, 1fr); }
+  .hyb-grid, .km-cols { grid-template-columns: 1fr; }
+  .vol-plot { height: 168px; }
+  .vol-bars, .vol-xaxis { gap: 8px; }
+  .vol-bar { max-width: none; }
+}

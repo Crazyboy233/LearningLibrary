@@ -1,3 +1,12 @@
+---
+id: mlp
+title: 最基础的神经网络 MLP
+desc: 多层感知机：一切深度网络的起点
+badge: 基础
+kind: page
+order: 3
+---
+
 # 最基础的神经网络MLP
 
 **MLP（多层感知机, Multi-Layer Perceptron）** 是最基础的神经网络：

@@ -4,8 +4,7 @@ on:
   push:
     branches: [master, main]
     paths:
-      - "doc/**.md"
-      - "doc/site/**"
+      - "doc/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 

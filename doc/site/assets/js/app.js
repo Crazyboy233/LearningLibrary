@@ -96,8 +96,25 @@
     else { pendingFrom = markLeave(); location.hash = want; }
   }
 
+  /* 旧锚点兼容：#glossary--xxx 是拆分前的术语页锚点，反查到对应板块 */
+  function resolveLegacy(page) {
+    if (page.indexOf('glossary--') !== 0) return null;
+    var tail = page.slice('glossary'.length);   // '--attention'
+    for (var pid in PAGES) {
+      var toc = PAGES[pid].toc || [];
+      for (var i = 0; i < toc.length; i++) {
+        if (toc[i].id.slice(-tail.length) === tail) return { page: pid, anchor: toc[i].id };
+      }
+    }
+    return null;
+  }
+
   function route() {
     var r = parseHash();
+    if (!PAGES[r.page]) {
+      var lg = resolveLegacy(r.page);
+      if (lg) { go(lg.page, lg.anchor); return; }
+    }
     var pid = PAGES[r.page] ? r.page : '';
     if (pid === currentPage) {
       scrollToAnchor(r.anchor, true);
@@ -114,7 +131,9 @@
   function buildNav() {
     var html = '';
     DATA.groups.forEach(function (g) {
-      html += '<div class="nav-group"><div class="nav-group-title">' + esc(g.name) + '</div>';
+      var single = g.pages.length === 1;   // 单页区域不再重复渲染组标题
+      html += '<div class="nav-group' + (single ? ' is-single' : '') + '">';
+      if (!single) html += '<div class="nav-group-title">' + esc(g.name) + '</div>';
       g.pages.forEach(function (pid) {
         var p = PAGES[pid];
         html += '<a class="nav-item" href="#/' + pid + '" data-page="' + pid + '">'
@@ -135,9 +154,23 @@
   /* ---------------------------------------------------------------- 首页 */
   function renderHome() {
     var s = DATA.meta.stats;
-    var hot = (PAGES.glossary ? PAGES.glossary.toc : [])
-      .filter(function (t) { return t.level === 3; })
-      .slice(0, 18);
+    /* 术语速查：全部术语按字母序（英文 A-Z，中文按拼音），默认收起 */
+    var hot = [];
+    DATA.groups.forEach(function (g) {
+      g.pages.forEach(function (pid) {
+        var p = PAGES[pid];
+        if (p.kind !== 'term') return;
+        p.toc.forEach(function (x) {
+          if (x.level === 3) hot.push({ page: pid, id: x.id, text: x.text });
+        });
+      });
+    });
+    hot.sort(function (a, b) {
+      var ax = /^[A-Za-z]/.test(a.text), bx = /^[A-Za-z]/.test(b.text);
+      if (ax !== bx) return ax ? -1 : 1;          // 英文在前，中文在后
+      return a.text.localeCompare(b.text, ax ? 'en' : 'zh-Hans-CN',
+        { sensitivity: 'base', numeric: true });
+    });
 
     var html = ''
       + '<section class="hero">'
@@ -171,9 +204,13 @@
     html += '</div>';
 
     if (hot.length) {
-      html += '<div class="sec-title">术语速查</div><div class="chips open"><div class="chips-body">'
+      html += '<div class="sec-title">术语速查</div><div class="chips" id="homeChips">'
+        + '<div class="chips-head">'
+        + '<span class="chips-title">速查索引 · ' + hot.length + ' 项</span>'
+        + '<button class="chips-toggle" type="button">展开全部</button>'
+        + '</div><div class="chips-body">'
         + hot.map(function (t) {
-          return '<a class="chip" href="#/glossary/' + t.id + '">' + esc(t.text) + '</a>';
+          return '<a class="chip" href="#/' + t.page + '/' + t.id + '">' + esc(t.text) + '</a>';
         }).join('')
         + '</div></div>';
     }
@@ -196,6 +233,16 @@
     el.content.querySelectorAll('.chip[href^="#/"]').forEach(function (a) {
       a.addEventListener('click', function () { pendingQuery = null; });
     });
+
+    // 首页速查索引的展开/收起（首页不走 afterRender，需要单独绑定）
+    var hc = $('homeChips');
+    if (hc) {
+      var ht = hc.querySelector('.chips-toggle');
+      ht.addEventListener('click', function () {
+        var open = hc.classList.toggle('open');
+        ht.textContent = open ? '收起' : '展开全部';
+      });
+    }
   }
 
   function stat(v, k) { return '<div class="stat"><div class="stat-v">' + v + '</div><div class="stat-k">' + k + '</div></div>'; }

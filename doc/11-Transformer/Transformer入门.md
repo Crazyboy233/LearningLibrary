@@ -1,3 +1,12 @@
+---
+id: transformer-intro
+title: Transformer 入门
+desc: 核心思想、编码器解码器两大组成部分与关键模块速览
+badge: 架构
+kind: page
+order: 1
+---
+
 # Transformer
 
 ```mermaid

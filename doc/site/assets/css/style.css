@@ -369,6 +369,11 @@ body.resizing .mermaid-wrap svg { pointer-events: none; }
 }
 
 .nav-group { margin-bottom: 18px; }
+/* 单页区域没有组标题，用一条横线代替标题的分隔，避免和上一组连成一片 */
+.nav-group.is-single {
+  margin-top: 14px; padding-top: 9px;
+  border-top: 1px solid var(--border);
+}
 .nav-group-title {
   display: flex; align-items: center; gap: 7px;
   padding: 0 10px 7px;
@@ -418,12 +423,20 @@ body.resizing .mermaid-wrap svg { pointer-events: none; }
 .page-desc { margin: 0; color: var(--text-soft); font-size: 14.5px; }
 
 /* 术语索引 chips */
-.chips { margin: 0 0 30px; padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-soft); }
+.chips { margin: 0 0 30px; padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-soft); position: relative; }
 .chips-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 11px; }
 .chips-title { font-size: 12px; font-weight: 700; color: var(--text-mute); letter-spacing: .07em; text-transform: uppercase; }
 .chips-toggle { font-size: 12px; color: var(--accent-text); cursor: pointer; background: none; border: none; font-family: inherit; }
-.chips-body { display: flex; flex-wrap: wrap; gap: 6px; max-height: 132px; overflow: hidden; transition: max-height .3s var(--ease); }
+.chips-body { display: flex; flex-wrap: wrap; gap: 6px; max-height: 118px; overflow: hidden; transition: max-height .3s var(--ease); }
 .chips.open .chips-body { max-height: 2000px; }
+/* 收起时底部渐隐，避免 chip 被切成半截 */
+.chips::after {
+  content: ""; position: absolute; left: 1px; right: 1px; bottom: 1px; height: 44px;
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: linear-gradient(to bottom, transparent, var(--bg-soft));
+  pointer-events: none; opacity: 1; transition: opacity .2s;
+}
+.chips.open::after { opacity: 0; }
 .chip {
   display: inline-block; padding: 3.5px 10px; border-radius: 20px;
   background: var(--bg-elev); border: 1px solid var(--border);

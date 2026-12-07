@@ -1,11 +1,15 @@
 ## 安装 Miniconda
 ```bash
-# Ubuntu
 cd ~
+
+# Ubuntu
 wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
+#MacOS
+curl -O https://repo.anaconda.com/miniconda/Miniconda3-latest-MacOSX-arm64.sh
 
 # 这里一路 Enter+yes
-bash Miniconda3-latest-Linux-x86_64.sh 
+bash Miniconda3-latest-Linux-x86_64.sh
+#bash Miniconda3-latest-MacOSX-arm64.sh 
 
 source ~/.bashrc
 
